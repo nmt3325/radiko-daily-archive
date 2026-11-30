@@ -1,2 +1,2 @@
-yt-dlp==2026.8.19
+yt-dlp==2026.11.23
 yt-dlp-rajiko==1.15
