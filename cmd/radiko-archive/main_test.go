@@ -94,3 +94,32 @@ func TestUnavailableErrorWrapsSentinel(t *testing.T) {
 		t.Fatalf("expected the yt-dlp detail to be preserved: %v", err)
 	}
 }
+
+func TestStationArchiveError(t *testing.T) {
+	for _, tt := range []struct {
+		name        string
+		succeeded   int
+		failed      int
+		unavailable int
+		wantError   bool
+	}{
+		{name: "only Time Free exclusions", unavailable: 1},
+		{name: "partial success with exclusion", succeeded: 1, unavailable: 1},
+		{name: "exclusion with a real failure", failed: 1, unavailable: 1, wantError: true},
+		{name: "partial success with a real failure", succeeded: 1, failed: 1, wantError: true},
+		{name: "empty schedule", wantError: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			m := manifest{
+				StationID:   "OC2",
+				Programs:    make([]programResult, tt.succeeded+tt.failed+tt.unavailable),
+				Succeeded:   tt.succeeded,
+				Failed:      tt.failed,
+				Unavailable: tt.unavailable,
+			}
+			if err := stationArchiveError(m); (err != nil) != tt.wantError {
+				t.Errorf("stationArchiveError() = %v; want error: %t", err, tt.wantError)
+			}
+		})
+	}
+}
