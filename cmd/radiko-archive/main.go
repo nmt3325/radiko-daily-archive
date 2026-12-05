@@ -400,14 +400,23 @@ func downloadStation(ctx context.Context, o options, broadcastDate time.Time) er
 		fmt.Fprintf(os.Stderr, "warning: write step summary: %v\n", err)
 	}
 	fmt.Printf("Station complete: %s/%s; downloaded=%d failed=%d unavailable=%d\n", o.area, selected.ID, m.Succeeded, m.Failed, m.Unavailable)
-	if m.Succeeded == 0 {
-		return fmt.Errorf("no program could be downloaded for %s (%d failed, %d unavailable on timefree)", selected.ID, m.Failed, m.Unavailable)
-	}
-	if m.Failed > 0 {
-		return fmt.Errorf("%d of %d programs failed for %s; see manifest.json", m.Failed, len(m.Programs), selected.ID)
+	if err := stationArchiveError(m); err != nil {
+		return err
 	}
 	if m.Unavailable > 0 {
 		fmt.Printf("%d of %d programs are not offered on radiko timefree and were skipped; see manifest.json\n", m.Unavailable, len(m.Programs))
+	}
+	return nil
+}
+
+func stationArchiveError(m manifest) error {
+	// A non-empty schedule made up entirely of Time Free exclusions has
+	// nothing to download, but is not an archive failure.
+	if m.Succeeded == 0 && !(m.Failed == 0 && len(m.Programs) > 0 && m.Unavailable == len(m.Programs)) {
+		return fmt.Errorf("no program could be downloaded for %s (%d failed, %d unavailable on timefree)", m.StationID, m.Failed, m.Unavailable)
+	}
+	if m.Failed > 0 {
+		return fmt.Errorf("%d of %d programs failed for %s; see manifest.json", m.Failed, len(m.Programs), m.StationID)
 	}
 	return nil
 }
